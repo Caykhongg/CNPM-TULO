@@ -390,7 +390,7 @@ def register():
     d = json_body()
     email = text(d, "email").lower()
     pw = str(d.get("password") or "")
-    if "@" not in email or len(pw) < 8:              # NFR-10: mật khẩu tối thiểu 8 ký tự
+    if not EMAIL_RE.fullmatch(email) or len(pw) < 8:   # NFR-10: mật khẩu tối thiểu 8 ký tự
         return jsonify(error="Email không hợp lệ hoặc mật khẩu dưới 8 ký tự."), 400
     with db() as c:
         cur = c.execute(
