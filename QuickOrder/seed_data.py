@@ -5,6 +5,7 @@ seed_data.py - Nạp dữ liệu giả cho QuickOrder, khớp với schema.sql h
 Đặt file cùng thư mục với app.py / schema.sql rồi chạy:
     python seed_data.py --reset    # xóa database.db cũ, tạo lại từ schema.sql, nạp dữ liệu
     python seed_data.py            # chỉ thêm dữ liệu vào database.db hiện có (dừng nếu đã nạp rồi)
+    python seed_data.py --if-empty # như trên nhưng nếu đã nạp rồi thì bỏ qua, thoát bình thường (dùng khi khởi động trên Render)
 
 Không sửa schema.sql, app.py hay init_db.py - chỉ thêm dữ liệu vào đúng các bảng đó.
 
@@ -25,7 +26,7 @@ from werkzeug.security import generate_password_hash
 
 random.seed(7)
 BASE = os.path.dirname(os.path.abspath(__file__))
-DB = os.path.join(BASE, "database.db")          # cùng đường dẫn với app.py / init_db.py
+DB = os.environ.get("QO_DB") or os.path.join(BASE, "database.db")   # cùng đường dẫn với app.py (QO_DB)
 SCHEMA = os.path.join(BASE, "schema.sql")
 PASSWORD = "Demo@1234"
 
@@ -38,6 +39,10 @@ with open(SCHEMA, encoding="utf-8") as f:
     conn.executescript(f.read())                # schema.sql an toàn khi chạy lại (IF NOT EXISTS)
 
 if conn.execute("SELECT 1 FROM users WHERE email='owner1@quickorder.vn'").fetchone():
+    if "--if-empty" in sys.argv:                # khởi động trên Render: đã có dữ liệu thì bỏ qua, không báo lỗi
+        conn.close()
+        print("DB đã có dữ liệu mẫu, bỏ qua.")
+        raise SystemExit(0)
     raise SystemExit("DB đã có dữ liệu mẫu. Chạy lại với: python seed_data.py --reset")
 
 NOW = datetime.now().replace(microsecond=0)
