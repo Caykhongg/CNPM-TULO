@@ -26,13 +26,8 @@ VN = timezone(timedelta(hours=7))              # quán chỉ phục vụ ở Vi�
 PUBLIC = ("customer/", "merchant/", "admin/", "css/", "js/")   # chỉ phục vụ các thư mục này
 
 app = Flask(__name__, static_folder=None)
-# SECRET_KEY ký cookie phiên và mã theo dõi đơn của khách. Thiếu key cố định thì mỗi worker/lần khởi động
-# một key khác: người dùng bị văng, khách mất quyền xem đơn. Khi chạy HTTPS (production) thì bắt buộc phải có.
-SECRET_KEY = os.environ.get("SECRET_KEY", "")
-if os.environ.get("HTTPS") == "1" and len(SECRET_KEY) < 32:
-    raise RuntimeError("Thiếu SECRET_KEY cố định (tối thiểu 32 ký tự) khi HTTPS=1. "
-                       "Tạo bằng: python -c \"import secrets; print(secrets.token_hex(32))\"")
-app.secret_key = SECRET_KEY or secrets.token_hex(32)   # chỉ dùng key ngẫu nhiên khi chạy thử trên máy
+# Phiên đăng nhập lưu ở server (cookie đã ký). Đặt SECRET_KEY cố định để không mất phiên khi khởi động lại.
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config.update(MAX_CONTENT_LENGTH=2 * 1024 * 1024, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
                   SESSION_COOKIE_SECURE=os.environ.get("HTTPS") == "1")   # bật khi chạy trên HTTPS
 
